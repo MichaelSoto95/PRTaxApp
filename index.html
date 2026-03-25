@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PR Tax Calculation 🇵🇷</title>
+    <style>
+        :root { --primary: #004581; --bg: #f3f4f6; --card: #ffffff; --text: #1f2937; }
+        body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); display: flex; justify-content: center; padding: 20px; }
+        .container { background: var(--card); padding: 2.5rem; border-radius: 16px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1); width: 100%; max-width: 480px; }
+        
+        h2 { text-align: center; color: var(--primary); margin-top: 0; font-weight: 800; letter-spacing: -0.5px; }
+        
+        .disclaimer { font-size: 0.75rem; color: #6b7280; background: #fffbeb; border-left: 4px solid #f59e0b; padding: 10px; margin-bottom: 20px; line-height: 1.4; border-radius: 4px; }
+        
+        .input-group { margin-bottom: 1.2rem; }
+        label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 6px; color: #374151; }
+        input { width: 100%; padding: 12px; border: 1px solid #d1d5db; border-radius: 8px; box-sizing: border-box; font-size: 1rem; transition: all 0.2s; }
+        input:focus { outline: none; border-color: var(--primary); border-width: 2px; }
+
+        .results { margin-top: 1.5rem; padding: 1.5rem; background: #f9fafb; border-radius: 12px; border: 1px solid #e5e7eb; }
+        .res-row { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 0.95rem; }
+        
+        .total-pay { font-size: 1.6rem; font-weight: 800; color: #047857; margin-top: 15px; border-top: 2px solid #e5e7eb; padding-top: 15px; }
+        .tax-deduction { color: #b91c1c; font-weight: 500; }
+        
+        .breakdown-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid #e5e7eb; }
+        .breakdown-row { display: flex; justify-content: space-between; font-size: 0.85rem; color: #4b5563; margin-bottom: 4px; }
+        .footer-info { font-size: 0.7rem; color: #9ca3af; text-align: center; margin-top: 15px; font-style: italic; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>PR Tax Calculation 🇵🇷</h2>
+    
+    <div class="disclaimer">
+        <strong>Disclaimer:</strong> This amount is just an estimate. Actual tax liabilities may vary based on specific individual circumstances, local laws, and credits.
+    </div>
+    
+    <div class="input-group">
+        <label>Annual Gross Salary ($)</label>
+        <input type="number" id="grossSalary" placeholder="Enter Annual Income" oninput="calculate()">
+    </div>
+
+    <div class="input-group">
+        <label>Weekly Hours Worked</label>
+        <input type="number" id="hoursPerWeek" value="40" oninput="calculate()">
+    </div>
+
+    <div class="input-group">
+        <label>Pre-Tax Deductions ($)</label>
+        <input type="number" id="preTax" value="0" oninput="calculate()">
+    </div>
+
+    <div class="input-group">
+        <label>Other Post-Tax Deductions ($)</label>
+        <input type="number" id="otherDeductions" value="0" oninput="calculate()">
+    </div>
+
+    <div class="results">
+        <div class="res-row"><span>Taxable Income:</span> <span id="rTaxable" style="font-weight:600;">$0.00</span></div>
+        <div class="res-row"><span>Social Security (6.2%):</span> <span id="rSS" class="tax-deduction">$0.00</span></div>
+        <div class="res-row"><span>Medicare (1.45%):</span> <span id="rMed" class="tax-deduction">$0.00</span></div>
+        <div class="res-row"><span>State Tax (Brackets):</span> <span id="rState" class="tax-deduction">$0.00</span></div>
+        <div class="res-row"><span>Misc Deductions:</span> <span id="rOther" class="tax-deduction">$0.00</span></div>
+        
+        <div class="res-row total-pay">
+            <span>Net Take-Home:</span>
+            <span id="rNet">$0.00</span>
+        </div>
+
+        <div class="breakdown-group">
+            <div class="breakdown-row"><span>Estimated Monthly:</span><span id="rMonthly" style="font-weight:600;">$0.00</span></div>
+            <div class="breakdown-row"><span>Estimated Bi-Weekly:</span><span id="rBiWeekly">$0.00</span></div>
+            <div class="breakdown-row"><span>Estimated Weekly:</span><span id="rWeekly">$0.00</span></div>
+            <div class="breakdown-row"><span>Estimated Hourly Net:</span><span id="rHourly">$0.00</span></div>
+        </div>
+    </div>
+    <p class="footer-info">Values update in real-time as you modify inputs.</p>
+</div>
+
+<script>
+    function getStateTax(income) {
+        let tax = 0;
+        // Brackets: 0% to 9k | 7% 9-25k | 14% 25-41.5k | 25% 41.5-61.5k | 33% over 61.5k
+        let remainingIncome = income;
+        
+        if (remainingIncome > 61500) {
+            tax += (remainingIncome - 61500) * 0.33;
+            remainingIncome = 61500;
+        }
+        if (remainingIncome > 41500) {
+            tax += (remainingIncome - 41500) * 0.25;
+            remainingIncome = 41500;
+        }
+        if (remainingIncome > 25000) {
+            tax += (remainingIncome - 25000) * 0.14;
+            remainingIncome = 25000;
+        }
+        if (remainingIncome > 9000) {
+            tax += (remainingIncome - 9000) * 0.07;
+        }
+        return tax;
+    }
+
+    function calculate() {
+        const gross = parseFloat(document.getElementById('grossSalary').value) || 0;
+        const preTax = parseFloat(document.getElementById('preTax').value) || 0;
+        const otherDed = parseFloat(document.getElementById('otherDeductions').value) || 0;
+        const hoursWeekly = parseFloat(document.getElementById('hoursPerWeek').value) || 40;
+
+        const taxable = Math.max(0, gross - preTax);
+
+        // Social Security (capped at $184,500) & Medicare
+        const ssTax = Math.min(taxable, 184500) * 0.062;
+        const medTax = taxable * 0.0145;
+
+        // State Tax Brackets
+        const stateTax = getStateTax(taxable);
+
+        const netPay = taxable - stateTax - ssTax - medTax - otherDed;
+
+        // UI Updates
+        document.getElementById('rTaxable').innerText = fmt(taxable);
+        document.getElementById('rSS').innerText = '-' + fmt(ssTax);
+        document.getElementById('rMed').innerText = '-' + fmt(medTax);
+        document.getElementById('rState').innerText = '-' + fmt(stateTax);
+        document.getElementById('rOther').innerText = '-' + fmt(otherDed);
+        document.getElementById('rNet').innerText = fmt(netPay);
+        
+        // Time Breakdowns
+        document.getElementById('rMonthly').innerText = fmt(netPay / 12);
+        document.getElementById('rBiWeekly').innerText = fmt(netPay / 26);
+        document.getElementById('rWeekly').innerText = fmt(netPay / 52);
+        
+        const totalAnnualHours = hoursWeekly * 52;
+        document.getElementById('rHourly').innerText = fmt(totalAnnualHours > 0 ? netPay / totalAnnualHours : 0);
+    }
+
+    function fmt(n) {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+    }
+
+    calculate();
+</script>
+
+</body>
+</html>
